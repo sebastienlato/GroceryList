@@ -1,141 +1,117 @@
 # GroceryList
 
-A simple and beautiful SwiftUI grocery list app for iPhone.
+GroceryList is a small iPhone-first grocery list app built with SwiftUI and SwiftData. It keeps the core flow fast and local: add items, check them off while shopping, and clear the list when you're done.
 
-## Why this app exists
+## What The App Does
 
-Instead of carrying paper and a pen to the grocery store, this app makes it easy to keep a grocery list on your phone.
+- Stores your grocery list locally on device with SwiftData
+- Lets you add items manually or with Apple-native voice input
+- Supports editing, deleting, and marking items complete
+- Helps split spoken or typed multi-item phrases into separate grocery items
+- Normalizes saved item names so the list stays clean and readable
 
-The goal is to make adding items fast and natural:
+## Key Features
 
-- type items manually
-- add items with voice-to-text
-- edit or delete items easily
-- clear the whole list when the shopping trip is done
+- Manual add flow with a reusable add/edit sheet
+- Voice-first add sheet using `Speech` and microphone access
+- Multi-item parsing for:
+  - commas
+  - `and`
+  - `&`
+  - line breaks
+  - live voice chunking during speech recognition
+- Inline detected-items preview before saving multiple items
+- Edit and delete with native swipe actions
+- Completion toggle with active/completed ordering
+- Clear List action with confirmation
+- Lightweight accessibility and haptic feedback polish
 
-## Vision
+## Tech Stack
 
-GroceryList should feel like a small native Apple app:
+- Swift
+- SwiftUI
+- SwiftData
+- Speech
+- AVFoundation
 
-- clean
-- elegant
-- fast
-- distraction-free
+## Running The App
 
-It is intentionally focused on one core job: managing a grocery list well.
+1. Open [GroceryList.xcodeproj](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList.xcodeproj) in Xcode.
+2. Select the `GroceryList` scheme.
+3. Choose an iPhone simulator or a real iPhone.
+4. Build and run.
 
-## Planned features
+For command-line verification:
 
-- Manual item entry
-- Voice-to-text item entry using Apple-native speech capabilities
-- Edit grocery items
-- Delete individual items
-- Clear the full list with confirmation
-- Local persistence so the list is saved between launches
-- Simple, polished SwiftUI design
+```sh
+xcodebuild -project GroceryList.xcodeproj -scheme GroceryList -destination 'generic/platform=iOS' -derivedDataPath /tmp/GroceryListDerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+```
 
-## Tech stack
+## Permissions
 
-- **Swift**
-- **SwiftUI**
-- **SwiftData** for local persistence
-- Apple-native speech / voice recognition APIs for voice input
+Voice input uses Apple's speech recognition and microphone APIs.
 
-## Project status
+- The app requests speech recognition permission only when the user taps the voice card.
+- The app requests microphone permission only when the user starts voice input.
+- If either permission is denied, manual entry still works normally.
 
-This project is being built step by step from a fresh Xcode project.
+If you are testing voice input, a real device is recommended. Speech behavior in Simulator can be limited or inconsistent.
 
-The expected workflow is:
+## Voice And Parsing Notes
 
-1. Create a fresh Xcode app named **GroceryList**
-2. Initialize a GitHub repository
-3. Open the repo in Codex
-4. Implement the app in small, clean milestones
+Voice input is designed to stay user-controlled:
 
-## Initial product requirements
+- recognized text fills the add field
+- the user can edit the text before saving
+- the app does not auto-insert raw speech directly into the list
 
-The app should allow the user to:
+When the app detects multiple likely items, it shows a preview before save. If the user taps `Add`, each detected item is saved as a separate grocery item.
 
-### Add items
+## Accessibility
 
-The user can add a grocery item by:
+The current v1 includes:
 
-- typing it manually
-- speaking it through a voice-to-text flow
+- VoiceOver labels and hints for major actions
+- accessible completion state for grocery items
+- Dynamic Type-friendly SwiftUI layouts
+- large tap targets for completion and voice capture
 
-### Manage items
+## Release Checklist
 
-The user can:
+### Real-device QA
 
-- edit an existing item
-- delete a single item
-- optionally mark an item complete while shopping
+- Verify manual add, edit, delete, toggle complete, and clear list.
+- Verify voice entry on a real iPhone.
+- Verify multi-item detection for both typed and spoken input.
+- Verify item normalization for manual and voice-created items.
+- Verify haptics feel subtle and not repetitive.
 
-### Clear the list
+### Permissions
 
-At the end of a shopping trip, the user should be able to clear the entire list at once instead of deleting items one by one.
+- Test first-run speech permission prompt.
+- Test first-run microphone permission prompt.
+- Test denied speech permission fallback.
+- Test denied microphone permission fallback.
 
-## UX goals
+### Accessibility
 
-- Native iPhone feel
-- Minimal and beautiful layout
-- Easy one-handed use
-- Large, clear touch targets
-- Friendly empty state
-- Smooth but subtle animations
-- Accessible text and controls
+- Run through the main flow with VoiceOver enabled.
+- Check Dynamic Type at larger sizes.
+- Confirm swipe actions and completion status are announced clearly.
 
-## Architecture direction
+### TestFlight Prep
 
-The project should stay small and maintainable.
+- Confirm app name, bundle identifier, and signing settings in Xcode.
+- Verify permission copy is user-friendly.
+- Capture App Store / TestFlight screenshots on a real device or simulator.
+- Do one clean install test before upload.
 
-Preferred approach:
+## Project Structure
 
-- SwiftUI-first
-- simple model layer
-- local persistence
-- lightweight separation of concerns
-- avoid unnecessary dependencies
-
-## Notes for development
-
-- Prefer Apple-native APIs over third-party packages
-- Keep the codebase easy to understand
-- Build incrementally and keep the app working after each step
-- Handle microphone / speech permissions gracefully
-- Avoid feature creep
-
-## Roadmap
-
-### Milestone 1
-
-- Basic list screen
-- Add item manually
-- Save items locally
-
-### Milestone 2
-
-- Edit item
-- Delete item
-- Clear all items with confirmation
-
-### Milestone 3
-
-- Voice-to-text input flow
-- Permission handling
-- Friendly fallback behavior
-
-### Milestone 4
-
-- UI polish
-- Accessibility improvements
-- Final cleanup
-
-## Contributing
-
-This repository is being developed with an AI-assisted workflow.  
-Please keep changes focused, clean, and easy to review.
-
-## License
-
-Add a license if you want to make the repository public.
+- [GroceryListApp.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryListApp.swift): app entry point and SwiftData container
+- [GroceryItem.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryItem.swift): SwiftData grocery item model
+- [ContentView.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/ContentView.swift): main list UI and add/edit sheet
+- [SpeechRecognizerService.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/SpeechRecognizerService.swift): speech permissions and live voice chunking
+- [GroceryItemParser.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryItemParser.swift): text and voice multi-item parsing
+- [GroceryItemNormalizer.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryItemNormalizer.swift): item-name cleanup before save
+- [HapticFeedback.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/HapticFeedback.swift): lightweight native haptics

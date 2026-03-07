@@ -1,10 +1,3 @@
-//
-//  GroceryListApp.swift
-//  GroceryList
-//
-//  Created by Sebastien Lato on 2026-03-07.
-//
-
 import SwiftUI
 import SwiftData
 
@@ -12,7 +5,7 @@ import SwiftData
 struct GroceryListApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            GroceryItem.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
