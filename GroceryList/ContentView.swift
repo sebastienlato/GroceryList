@@ -309,6 +309,18 @@ private struct GroceryItemEditorSheet: View {
         return GroceryItemParser.parseCandidates(from: name)
     }
 
+    private var normalizedEditName: String {
+        GroceryItemNormalizer.normalize(name)
+    }
+
+    private var canSave: Bool {
+        if isAddMode {
+            return !parsedItems.isEmpty
+        }
+
+        return !normalizedEditName.isEmpty
+    }
+
     private var showsDetectedItems: Bool {
         parsedItems.count > 1
     }
@@ -394,7 +406,7 @@ private struct GroceryItemEditorSheet: View {
                     Button(actionTitle) {
                         save()
                     }
-                    .disabled(parsedItems.isEmpty)
+                    .disabled(!canSave)
                     .accessibilityHint(isAddMode ? "Saves the detected grocery items." : "Saves your changes.")
                 }
             }
@@ -424,8 +436,13 @@ private struct GroceryItemEditorSheet: View {
     }
 
     private func save() {
-        guard !parsedItems.isEmpty else { return }
-        onSave(parsedItems)
+        if isAddMode {
+            guard !parsedItems.isEmpty else { return }
+            onSave(parsedItems)
+        } else {
+            guard !normalizedEditName.isEmpty else { return }
+            onSave([name])
+        }
         dismiss()
     }
 }
