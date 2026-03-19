@@ -186,24 +186,36 @@ struct ContentView: View {
     private var sharedListText: String {
         let activeItems = sortedItems.filter { !$0.isCompleted }
         let completedItems = sortedItems.filter(\.isCompleted)
+        let title = centeredShareTitle("GROCERY LIST")
 
-        var sections = ["Grocery List"]
+        var sections = [title]
 
         if !activeItems.isEmpty {
             let activeSection = activeItems
                 .map { "\u{2022} \($0.name)" }
                 .joined(separator: "\n")
-            sections.append("To Buy\n\(activeSection)")
+            sections.append("TO BUY\n\(activeSection)")
         }
 
         if !completedItems.isEmpty {
             let completedSection = completedItems
                 .map { "\u{2022} \($0.name)" }
                 .joined(separator: "\n")
-            sections.append("Completed\n\(completedSection)")
+            sections.append("COMPLETED\n\(completedSection)")
         }
 
         return sections.joined(separator: "\n\n")
+    }
+
+    private func centeredShareTitle(_ title: String) -> String {
+        let activeItems = sortedItems.filter { !$0.isCompleted }.map(\.name)
+        let completedItems = sortedItems.filter(\.isCompleted).map(\.name)
+        let contentWidth = ([title, "TO BUY", "COMPLETED"] + activeItems + completedItems)
+            .map(\.count)
+            .max() ?? title.count
+
+        let padding = max(0, (contentWidth - title.count) / 2)
+        return String(repeating: " ", count: padding) + title
     }
 }
 
