@@ -58,6 +58,13 @@ struct ContentView: View {
                             Spacer()
 
                             Menu {
+                                ShareLink(
+                                    item: sharedListText,
+                                    preview: SharePreview("Grocery List")
+                                ) {
+                                    Label("Share List", systemImage: "square.and.arrow.up")
+                                }
+
                                 Button("Clear List", role: .destructive) {
                                     showingClearConfirmation = true
                                 }
@@ -174,6 +181,29 @@ struct ContentView: View {
 
             return lhs.id.uuidString < rhs.id.uuidString
         }
+    }
+
+    private var sharedListText: String {
+        let activeItems = sortedItems.filter { !$0.isCompleted }
+        let completedItems = sortedItems.filter(\.isCompleted)
+
+        var sections = ["Grocery List"]
+
+        if !activeItems.isEmpty {
+            let activeSection = activeItems
+                .map { "\u{2022} \($0.name)" }
+                .joined(separator: "\n")
+            sections.append("To Buy\n\(activeSection)")
+        }
+
+        if !completedItems.isEmpty {
+            let completedSection = completedItems
+                .map { "\u{2022} \($0.name)" }
+                .joined(separator: "\n")
+            sections.append("Completed\n\(completedSection)")
+        }
+
+        return sections.joined(separator: "\n\n")
     }
 }
 
