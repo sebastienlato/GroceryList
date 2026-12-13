@@ -8,7 +8,11 @@
 
 ## Version 1.0, build 2
 
-The shared scheme passed 27 cases per simulator on an iPhone 17, an iPhone 18 Pro Max and a 13-inch iPad Pro running 27.2. A fresh Release install on the iPhone 17 simulator opened with zero saved items. The local Release archive used development signing. App Store validation, physical voice checks and submission are still pending.
+The shared scheme passed 27 cases per simulator on an iPhone 17, an iPhone 18 Pro Max and a 13-inch iPad Pro running 27.2, with zero failures or skips. A fresh Release install opened with zero saved items. Live dictation and immediate restart were confirmed on a physical iPhone.
+
+**Distribution signing is pending.** The development-signed Release archive passed local signature verification. The App Store export found no matching distribution profile for `com.lato.GroceryList`. Configure signing manually, validate the build in Xcode Organizer and complete the checklist below before submitting.
+
+The support and privacy pages and GitHub Issues were accessible without signing in. GitHub Issues is the only support channel. Review [Apple’s Support URL requirements](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) for direct contact details before submission.
 
 The screenshots below are opaque PNGs captured from the app with sample data. Upload the shopping screen first, followed by review and the starting screen.
 
