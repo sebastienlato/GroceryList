@@ -1,117 +1,37 @@
-# GroceryList
+# Grocery List
 
-GroceryList is a small iPhone-first grocery list app built with SwiftUI and SwiftData. It keeps the core flow fast and local: add items, check them off while shopping, and clear the list when you're done.
+A small SwiftUI grocery list for iPhone and iPad. Tap **Speak** to dictate a shopping trip, or **Type** to enter or paste items. Review the suggestions, add them, then tap each row as it goes into your cart.
 
-## What The App Does
+[Support](SUPPORT.md) · [Privacy policy](PRIVACY.md) · [Report an issue](https://github.com/sebastienlato/GroceryList/issues)
 
-- Stores your grocery list locally on device with SwiftData
-- Lets you add items manually or with Apple-native voice input
-- Supports editing, deleting, and marking items complete
-- Helps split spoken or typed multi-item phrases into separate grocery items
-- Normalizes saved item names so the list stays clean and readable
+<p>
+  <img alt="Empty list with Speak and Type controls" src="AppStore/Screenshots/1206x2622/03-Start.png" width="29%">
+  <img alt="Reviewing a seven-item grocery list" src="AppStore/Screenshots/1206x2622/02-Review.png" width="29%">
+  <img alt="Shopping in dark mode with two items in the cart" src="AppStore/Screenshots/1320x2868/01-Shopping.png" width="29%">
+</p>
 
-## Key Features
+## Build and run
 
-- Manual add flow with a reusable add/edit sheet
-- Voice-first add sheet using `Speech` and microphone access
-- Multi-item parsing for:
-  - commas
-  - `and`
-  - `&`
-  - line breaks
-  - live voice chunking during speech recognition
-- Inline detected-items preview before saving multiple items
-- Edit and delete with native swipe actions
-- Completion toggle with active/completed ordering
-- Clear List action with confirmation
-- Lightweight accessibility and haptic feedback polish
+Open `GroceryList.xcodeproj` in Xcode 27.2 or newer. Choose the shared **GroceryList** scheme and a device or simulator running iOS or iPadOS 26.2 or newer. Use a development team that can sign your build if running on a physical device. There are no package dependencies or API keys.
 
-## Tech Stack
-
-- Swift
-- SwiftUI
-- SwiftData
-- Speech
-- AVFoundation
-
-## Running The App
-
-1. Open [GroceryList.xcodeproj](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList.xcodeproj) in Xcode.
-2. Select the `GroceryList` scheme.
-3. Choose an iPhone simulator or a real iPhone.
-4. Build and run.
-
-For command-line verification:
+For a simulator with the iPhone 17 runtime installed, run
 
 ```sh
-xcodebuild -project GroceryList.xcodeproj -scheme GroceryList -destination 'generic/platform=iOS' -derivedDataPath /tmp/GroceryListDerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+xcodebuild -project GroceryList.xcodeproj -scheme GroceryList \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+  -derivedDataPath .build/DerivedData -parallel-testing-enabled NO test
 ```
 
-## Permissions
+## How it works
 
-Voice input uses Apple's speech recognition and microphone APIs.
+- SwiftData stores the original `GroceryItem` fields in the default local store. The bundle identifier and schema are unchanged. The app saves edits explicitly and rolls back on failure.
+- `SpeechRecognizerService` asks for permission when recording is requested. It uses Apple Speech with on-device recognition when supported. Otherwise Apple may process audio. Recordings end when stopped, interrupted, backgrounded or at the session limit. The app stores no audio files.
+- `GroceryItemParser` combines punctuation, conjunctions and speech pauses. `GroceryDraft` keeps the editable input and proposed items together, including across repeated recordings. Nothing is added until you confirm.
+- `ContentView` orders items by creation date within **To buy** and **In cart**. The list menu offers reuse, confirmed clearing and help. The system share sheet sends a text snapshot.
+- The app illustration and the Icon Composer layer use the same [market basket artwork](AppStore/Artwork.md).
 
-- The app requests speech recognition permission only when the user taps the voice card.
-- The app requests microphone permission only when the user starts voice input.
-- If either permission is denied, manual entry still works normally.
+## Verification and release
 
-If you are testing voice input, a real device is recommended. Speech behavior in Simulator can be limited or inconsistent.
+Swift Testing covers parsing, draft edits, speech timing, sharing and SwiftData saves. XCUITest exercises shopping and the simulator voice fallback using an isolated in-memory list in Debug. The fallback test declines the simulator permission prompt when it appears. Use a physical iPhone to check recognition accuracy, interruptions, audio routes and haptics before shipping.
 
-## Voice And Parsing Notes
-
-Voice input is designed to stay user-controlled:
-
-- recognized text fills the add field
-- the user can edit the text before saving
-- the app does not auto-insert raw speech directly into the list
-
-When the app detects multiple likely items, it shows a preview before save. If the user taps `Add`, each detected item is saved as a separate grocery item.
-
-## Accessibility
-
-The current v1 includes:
-
-- VoiceOver labels and hints for major actions
-- accessible completion state for grocery items
-- Dynamic Type-friendly SwiftUI layouts
-- large tap targets for completion and voice capture
-
-## Release Checklist
-
-### Real-device QA
-
-- Verify manual add, edit, delete, toggle complete, and clear list.
-- Verify voice entry on a real iPhone.
-- Verify multi-item detection for both typed and spoken input.
-- Verify item normalization for manual and voice-created items.
-- Verify haptics feel subtle and not repetitive.
-
-### Permissions
-
-- Test first-run speech permission prompt.
-- Test first-run microphone permission prompt.
-- Test denied speech permission fallback.
-- Test denied microphone permission fallback.
-
-### Accessibility
-
-- Run through the main flow with VoiceOver enabled.
-- Check Dynamic Type at larger sizes.
-- Confirm swipe actions and completion status are announced clearly.
-
-### TestFlight Prep
-
-- Confirm app name, bundle identifier, and signing settings in Xcode.
-- Verify permission copy is user-friendly.
-- Capture App Store / TestFlight screenshots on a real device or simulator.
-- Do one clean install test before upload.
-
-## Project Structure
-
-- [GroceryListApp.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryListApp.swift): app entry point and SwiftData container
-- [GroceryItem.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryItem.swift): SwiftData grocery item model
-- [ContentView.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/ContentView.swift): main list UI and add/edit sheet
-- [SpeechRecognizerService.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/SpeechRecognizerService.swift): speech permissions and live voice chunking
-- [GroceryItemParser.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryItemParser.swift): text and voice multi-item parsing
-- [GroceryItemNormalizer.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/GroceryItemNormalizer.swift): item-name cleanup before save
-- [HapticFeedback.swift](/Users/sebastienlato/XcodeProjects/GroceryList/GroceryList/HapticFeedback.swift): lightweight native haptics
+See the [App Store guide](AppStore/Release.md) for listing copy, reviewer notes, screenshots and release steps.
