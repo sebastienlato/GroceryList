@@ -2,6 +2,7 @@ import AVFoundation
 import Combine
 import Foundation
 import Speech
+import os
 
 @MainActor
 final class SpeechRecognizerService: ObservableObject {
@@ -15,29 +16,20 @@ final class SpeechRecognizerService: ObservableObject {
 
         var statusText: String {
             switch self {
-            case .idle:
-                return "Ready to speak"
-            case .requestingPermission:
-                return "Checking access"
-            case .listening:
-                return "Listening"
-            case .processing:
-                return "Transcribing"
-            case .unavailable:
-                return "Voice unavailable"
-            case .failed:
-                return "Voice needs attention"
+            case .idle: "Ready to speak"
+            case .requestingPermission: "Checking access"
+            case .listening: "Listening"
+            case .processing: "Transcribing"
+            case .unavailable: "Voice unavailable"
+            case .failed: "Voice input stopped"
             }
         }
 
         var message: String? {
             switch self {
-            case .idle, .listening, .processing:
-                return nil
-            case .requestingPermission:
-                return "You'll be asked for microphone and speech access the first time you use voice input."
-            case .unavailable(let message), .failed(let message):
-                return message
+            case .idle, .listening, .processing: nil
+            case .requestingPermission: "Allow speech recognition and microphone access to dictate your list."
+            case .unavailable(let message), .failed(let message): message
             }
         }
     }
@@ -45,29 +37,18 @@ final class SpeechRecognizerService: ObservableObject {
     @Published private(set) var state: State = .idle
     @Published private(set) var recognizedText = ""
     @Published private(set) var recognizedVoiceChunks: [String] = []
+    @Published private(set) var canOpenSettings = false
 
-    private let audioEngine = AVAudioEngine()
-    private let speechRecognizer = SFSpeechRecognizer(locale: .current)
-    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private lazy var recognizer = SFSpeechRecognizer(locale: .current)
+    private var sessionID: UUID?
+    private var audioEngine: AVAudioEngine?
+    private var audioInput: SpeechAudioInput?
     private var recognitionTask: SFSpeechRecognitionTask?
-    private let liveChunkPauseThreshold: TimeInterval = 1.0
-    private let protectedTwoWordItems: Set<String> = [
-        "ice cream",
-        "olive oil",
-        "paper towels",
-        "peanut butter"
-    ]
-    private var committedChunkWords: [[String]] = []
-    private var lastTranscriptWords: [String] = []
-    private var lastTranscriptUpdateAt: Date?
+    private var interruptionObserver: AnyCancellable?
+    private var timeout: Task<Void, Never>?
+    private var phrases = SpeechPhrases()
 
-    var isListening: Bool {
-        if case .listening = state {
-            return true
-        }
-
-        return false
-    }
+    var isListening: Bool { state == .listening }
 
     func toggleListening() async {
         if isListening {
@@ -80,256 +61,265 @@ final class SpeechRecognizerService: ObservableObject {
     }
 
     func startListening() async {
-        guard let speechRecognizer else {
-            state = .unavailable("Voice input isn't available for your current language.")
+        guard sessionID == nil, !Task.isCancelled else { return }
+        canOpenSettings = false
+        recognizedText = ""
+        recognizedVoiceChunks = []
+        phrases = SpeechPhrases()
+
+        guard let recognizer else {
+            state = .unavailable("Voice input isn’t available for your language. You can still type items.")
             return
         }
 
-        guard speechRecognizer.isAvailable else {
-            state = .unavailable("Voice input is temporarily unavailable. Try again in a moment.")
-            return
-        }
-
+        let id = UUID()
+        sessionID = id
         state = .requestingPermission
-
-        let permissions = await requestPermissions()
-        guard permissions.speechAuthorized else {
-            state = .failed("Speech recognition is off. You can still type items.")
+        let authorization = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { @Sendable status in
+                continuation.resume(returning: status)
+            }
+        }
+        guard isCurrent(id) else { return }
+        guard authorization == .authorized else {
+            canOpenSettings = authorization == .denied
+            finish(.unavailable(canOpenSettings
+                ? "Turn on Speech Recognition in Settings or type your items."
+                : "Speech recognition is restricted on this device. You can still type items."))
             return
         }
 
-        guard permissions.microphoneAuthorized else {
-            state = .failed("Microphone access is off. You can still type items.")
+        guard recognizer.isAvailable else {
+            finish(.unavailable("Speech recognition is unavailable. Try again later or type your items."))
+            return
+        }
+        let hasMicrophoneAccess = await AVAudioApplication.requestRecordPermission()
+        guard isCurrent(id) else { return }
+        guard hasMicrophoneAccess else {
+            canOpenSettings = true
+            finish(.unavailable("Turn on Microphone in Settings or type your items."))
             return
         }
 
         do {
-            resetRecognitionSession(clearText: true)
+            try record(with: recognizer, id: id)
+        } catch {
+            finish(.failed("Couldn’t start the microphone. Try again or type your items."))
+        }
+    }
 
-            let audioSession = AVAudioSession.sharedInstance()
-            try audioSession.setCategory(.record, mode: .measurement, options: [.duckOthers])
-            try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+    // A permission dialog can outlive the editor or even the start of a new session.
+    private func isCurrent(_ id: UUID) -> Bool {
+        guard sessionID == id else { return false }
+        if Task.isCancelled {
+            cancel()
+            return false
+        }
+        return true
+    }
 
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            recognitionRequest = request
+    private func record(with recognizer: SFSpeechRecognizer, id: UUID) throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.record, mode: .measurement)
+        try session.setActive(true)
 
-            let inputNode = audioEngine.inputNode
-            let recordingFormat = inputNode.outputFormat(forBus: 0)
-            inputNode.removeTap(onBus: 0)
-            inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
-                self?.recognitionRequest?.append(buffer)
-            }
+        let engine = AVAudioEngine()
+        audioEngine = engine
+        let node = engine.inputNode
+        let format = node.outputFormat(forBus: 0)
+        guard session.isInputAvailable, format.sampleRate > 0, format.channelCount > 0 else {
+            finish(.unavailable("No microphone is available. Try again or type your items."))
+            return
+        }
 
-            audioEngine.prepare()
-            try audioEngine.start()
-
-            recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
-                Task { @MainActor in
-                    guard let self else { return }
-
-                    if let result {
-                        self.recognizedText = result.bestTranscription.formattedString
-                        self.processLiveChunking(for: self.recognizedText, at: Date())
-
-                        if result.isFinal {
-                            self.finishRecognition()
-                            return
-                        }
-                    }
-
-                    if error != nil {
-                        self.finishRecognition(
-                            failureMessage: self.recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                ? "Couldn't understand that. Try again or type the item instead."
-                                : nil
-                        )
-                    }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+        request.shouldReportPartialResults = true
+        request.taskHint = .dictation
+        request.addsPunctuation = true
+        recognitionTask = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
+            let text = result?.bestTranscription.formattedString ?? ""
+            let pauses = result.flatMap { SpeechPhrases.pauses(in: $0.bestTranscription) }
+            let finished = result?.isFinal == true || error != nil
+            Task { @MainActor [weak self] in
+                guard let self, self.sessionID == id else { return }
+                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    self.recognizedVoiceChunks = self.phrases.update(text, pauses: pauses)
+                    self.recognizedText = text
+                }
+                if finished {
+                    self.finishTranscription()
                 }
             }
-
-            state = .listening
-        } catch {
-            finishRecognition(failureMessage: "Voice input couldn't start right now. You can still type the item.")
         }
+
+        let input = SpeechAudioInput(request)
+        if #available(iOS 27, *) {
+            try node.installAudioTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+                input.append(AVAudioPCMBuffer(copying: buffer))
+            }
+        } else {
+            node.installTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable buffer, _ in
+                input.append(buffer)
+            }
+        }
+        audioInput = input
+        engine.prepare()
+        try engine.start()
+        state = .listening
+        observeInterruptions(engine: engine, id: id)
+        scheduleTimeout(after: .seconds(55))
+    }
+
+    private func observeInterruptions(engine: AVAudioEngine, id: UUID) {
+        let interruption: Notification.Name
+        if #available(iOS 27, *) {
+            interruption = AVAudioSession.didBecomeInactiveNotification
+        } else {
+            interruption = AVAudioSession.interruptionNotification
+        }
+        let center = NotificationCenter.default
+        interruptionObserver = center.publisher(for: interruption)
+            .merge(with: center.publisher(for: .AVAudioEngineConfigurationChange, object: engine))
+            .sink { @Sendable [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.sessionID == id, self.isListening else { return }
+                    self.finish(.failed("Recording was interrupted. Review your items or try again."))
+                }
+            }
     }
 
     func stopListening() {
         guard isListening else { return }
-
-        audioEngine.stop()
-        recognitionRequest?.endAudio()
         state = .processing
+        stopRecording()
+        scheduleTimeout(after: .seconds(4))
     }
 
-    func resetStatusIfNeeded() {
-        if case .failed = state {
-            state = .idle
+    private func scheduleTimeout(after duration: Duration) {
+        timeout?.cancel()
+        timeout = Task { [weak self] in
+            do {
+                try await Task.sleep(for: duration)
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            if isListening {
+                stopListening()
+            } else {
+                finishTranscription()
+            }
         }
+    }
 
-        if case .unavailable = state {
-            state = .idle
+    private func stopRecording() {
+        guard let engine = audioEngine else { return }
+        interruptionObserver = nil
+        engine.stop()
+        if let audioInput {
+            engine.inputNode.removeTap(onBus: 0)
+            audioInput.end()
         }
+        audioInput = nil
+        audioEngine = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func finishTranscription() {
+        finish(recognizedText.isEmpty
+            ? .failed("Didn’t catch that. Try speaking again or type your items.")
+            : .idle)
+    }
+
+    private func finish(_ nextState: State) {
+        sessionID = nil
+        timeout?.cancel()
+        timeout = nil
+        stopRecording()
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        state = nextState
     }
 
     func cancel() {
-        recognitionTask?.cancel()
-        finishRecognition()
+        canOpenSettings = false
+        finish(.idle)
     }
 
-    private func finishRecognition(failureMessage: String? = nil) {
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
-        recognitionRequest?.endAudio()
-        recognitionTask?.cancel()
-
-        recognitionRequest = nil
-        recognitionTask = nil
-
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-
-        let trimmedText = recognizedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let failureMessage {
-            state = .failed(failureMessage)
-        } else if trimmedText.isEmpty {
-            state = .failed("No speech was detected. Try again or type the item.")
-        } else {
+    func resetStatusIfNeeded() {
+        if sessionID == nil {
+            canOpenSettings = false
             state = .idle
         }
     }
+}
 
-    private func resetRecognitionSession(clearText: Bool) {
-        if clearText {
-            recognizedText = ""
-            recognizedVoiceChunks = []
+// The tap runs off the main actor and may still be delivering a buffer when recording ends.
+private nonisolated struct SpeechAudioInput: Sendable {
+    private let request: OSAllocatedUnfairLock<SFSpeechAudioBufferRecognitionRequest?>
+
+    init(_ request: SFSpeechAudioBufferRecognitionRequest) {
+        self.request = OSAllocatedUnfairLock(uncheckedState: request)
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        request.withLockUnchecked { $0?.append(buffer) }
+    }
+
+    func end() {
+        request.withLock {
+            $0?.endAudio()
+            $0 = nil
         }
+    }
+}
 
-        recognitionTask?.cancel()
-        recognitionTask = nil
+nonisolated struct SpeechPhrases {
+    private var previousWords: [String] = []
+    private var lastChange: ContinuousClock.Instant?
+    private var boundaries: Set<Int> = []
 
-        recognitionRequest = nil
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
-        committedChunkWords = []
-        lastTranscriptWords = []
-        lastTranscriptUpdateAt = nil
+    // Segment timings may arrive only with the final transcription.
+    static func pauses(in transcription: SFTranscription) -> Set<Int>? {
+        let segments = transcription.segments
+        guard let last = segments.last, last.timestamp > 0,
+              segments.dropLast().contains(where: { $0.duration > 0 }) else { return nil }
+        let text = transcription.formattedString
+        return Set(zip(segments, segments.dropFirst()).compactMap { prior, next in
+            guard prior.duration > 0, next.timestamp - prior.timestamp - prior.duration >= 0.8,
+                  let range = Range(next.substringRange, in: text) else { return nil }
+            return text[..<range.lowerBound].split(whereSeparator: \.isWhitespace).count
+        })
     }
 
-    private func requestPermissions() async -> (speechAuthorized: Bool, microphoneAuthorized: Bool) {
-        async let speechAuthorized = requestSpeechRecognitionPermission()
-        async let microphoneAuthorized = requestMicrophonePermission()
-
-        return await (speechAuthorized, microphoneAuthorized)
-    }
-
-    private func requestSpeechRecognitionPermission() async -> Bool {
-        await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { status in
-                continuation.resume(returning: status == .authorized)
+    mutating func update(_ text: String, pauses: Set<Int>?, at now: ContinuousClock.Instant = .now) -> [String] {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        let keys = words.map { $0.trimmingCharacters(in: .punctuationCharacters).lowercased() }
+        if let pauses {
+            boundaries = pauses
+        } else if previousWords != keys {
+            let common = zip(previousWords, keys).prefix(while: ==).count
+            boundaries = boundaries.filter { $0 <= common && $0 < keys.count }
+            if common > 0, common == previousWords.count, let lastChange, now - lastChange >= .seconds(1) {
+                boundaries.insert(common)
             }
         }
-    }
-
-    private func requestMicrophonePermission() async -> Bool {
-        await withCheckedContinuation { continuation in
-            if #available(iOS 17, *) {
-                AVAudioApplication.requestRecordPermission { granted in
-                    continuation.resume(returning: granted)
-                }
-            } else {
-                AVAudioSession.sharedInstance().requestRecordPermission { granted in
-                    continuation.resume(returning: granted)
-                }
-            }
-        }
-    }
-
-    private func processLiveChunking(for transcript: String, at timestamp: Date) {
-        let currentWords = tokenize(transcript)
-        guard !currentWords.isEmpty else {
-            recognizedVoiceChunks = []
-            return
+        if previousWords != keys {
+            previousWords = keys
+            lastChange = now
         }
 
-        let updateGap = lastTranscriptUpdateAt.map { timestamp.timeIntervalSince($0) } ?? 0
-
-        if !lastTranscriptWords.isEmpty, currentWords != lastTranscriptWords {
-            let previousRemainder = remainingWords(in: lastTranscriptWords)
-            let currentRemainder = remainingWords(in: currentWords)
-
-            if shouldCommitBoundary(
-                previousRemainder: previousRemainder,
-                currentRemainder: currentRemainder,
-                updateGap: updateGap
-            ) {
-                appendCommittedChunk(previousRemainder)
-            }
+        // Always rebuild from the latest text. Speech may correct an earlier word or its punctuation.
+        var chunks: [String] = []
+        var start = 0
+        for index in words.indices where index > 0 && boundaries.contains(index) {
+            chunks.append(words[start..<index].joined(separator: " "))
+            start = index
         }
-
-        lastTranscriptWords = currentWords
-        lastTranscriptUpdateAt = timestamp
-        publishRecognizedChunks(from: currentWords)
-    }
-
-    private func shouldCommitBoundary(
-        previousRemainder: [String],
-        currentRemainder: [String],
-        updateGap: TimeInterval
-    ) -> Bool {
-        guard updateGap >= liveChunkPauseThreshold else { return false }
-        guard !previousRemainder.isEmpty, !currentRemainder.isEmpty else { return false }
-        guard currentRemainder.starts(with: previousRemainder) else { return false }
-
-        let appendedWords = Array(currentRemainder.dropFirst(previousRemainder.count))
-        guard let firstAppendedWord = appendedWords.first else { return false }
-
-        let boundaryPair = "\(previousRemainder.last?.lowercased() ?? "") \(firstAppendedWord.lowercased())"
-        if protectedTwoWordItems.contains(boundaryPair) {
-            return false
+        if start < words.count {
+            chunks.append(words[start...].joined(separator: " "))
         }
-
-        return true
-    }
-
-    private func appendCommittedChunk(_ words: [String]) {
-        let sanitizedWords = words.map { sanitizeWord($0) }.filter { !$0.isEmpty }
-        guard !sanitizedWords.isEmpty else { return }
-
-        committedChunkWords.append(sanitizedWords)
-    }
-
-    private func publishRecognizedChunks(from transcriptWords: [String]) {
-        let remaining = remainingWords(in: transcriptWords)
-        var chunks = committedChunkWords.map(joinWords)
-
-        if !remaining.isEmpty {
-            chunks.append(joinWords(remaining))
-        }
-
-        recognizedVoiceChunks = chunks.filter { !$0.isEmpty }
-    }
-
-    private func remainingWords(in transcriptWords: [String]) -> [String] {
-        let committedWordCount = committedChunkWords.reduce(into: 0) { count, chunk in
-            count += chunk.count
-        }
-
-        guard committedWordCount < transcriptWords.count else { return [] }
-        return Array(transcriptWords.dropFirst(committedWordCount))
-    }
-
-    private func tokenize(_ transcript: String) -> [String] {
-        transcript
-            .split(whereSeparator: \.isWhitespace)
-            .map { sanitizeWord(String($0)) }
-            .filter { !$0.isEmpty }
-    }
-
-    private func sanitizeWord(_ word: String) -> String {
-        word.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-    }
-
-    private func joinWords(_ words: [String]) -> String {
-        words.joined(separator: " ")
+        return chunks
     }
 }
