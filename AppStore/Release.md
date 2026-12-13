@@ -8,7 +8,7 @@
 
 ## Version 1.0, build 2
 
-The shared scheme passed 23 cases per simulator on an iPhone 18 Pro, an iPhone 18 Pro Max and a 13-inch iPad Pro running 27.2. The local Release archive used development signing. App Store validation, physical voice checks and submission are still pending.
+The shared scheme passed 27 cases per simulator on an iPhone 18 Pro, an iPhone 18 Pro Max and a 13-inch iPad Pro running 27.2, including repeated audio session restarts. The local Release archive used development signing. App Store validation, physical voice checks and submission are still pending.
 
 The screenshots below are opaque PNGs captured from the app with sample data. Upload the shopping screen first, followed by review and the starting screen.
 

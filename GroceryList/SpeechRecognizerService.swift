@@ -101,6 +101,13 @@ final class SpeechRecognizerService: ObservableObject {
             return
         }
 
+        let active = await SpeechAudioSession.shared.activate(for: id)
+        guard isCurrent(id) else { return }
+        guard active else {
+            finish(.failed("Couldn’t start the microphone. Try again or type your items."))
+            return
+        }
+
         do {
             try record(with: recognizer, id: id)
         } catch {
@@ -108,7 +115,7 @@ final class SpeechRecognizerService: ObservableObject {
         }
     }
 
-    // A permission dialog can outlive the editor or even the start of a new session.
+    // Permissions and audio activation can outlive the editor or the recording.
     private func isCurrent(_ id: UUID) -> Bool {
         guard sessionID == id else { return false }
         if Task.isCancelled {
@@ -119,15 +126,11 @@ final class SpeechRecognizerService: ObservableObject {
     }
 
     private func record(with recognizer: SFSpeechRecognizer, id: UUID) throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement)
-        try session.setActive(true)
-
         let engine = AVAudioEngine()
         audioEngine = engine
         let node = engine.inputNode
         let format = node.outputFormat(forBus: 0)
-        guard session.isInputAvailable, format.sampleRate > 0, format.channelCount > 0 else {
+        guard AVAudioSession.sharedInstance().isInputAvailable, format.sampleRate > 0, format.channelCount > 0 else {
             finish(.unavailable("No microphone is available. Try again or type your items."))
             return
         }
@@ -214,16 +217,15 @@ final class SpeechRecognizerService: ObservableObject {
     }
 
     private func stopRecording() {
-        guard let engine = audioEngine else { return }
         interruptionObserver = nil
-        engine.stop()
+        audioEngine?.stop()
         if let audioInput {
-            engine.inputNode.removeTap(onBus: 0)
+            audioEngine?.inputNode.removeTap(onBus: 0)
             audioInput.end()
         }
         audioInput = nil
         audioEngine = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if let sessionID { SpeechAudioSession.shared.deactivate(for: sessionID) }
     }
 
     private func finishTranscription() {
@@ -233,10 +235,10 @@ final class SpeechRecognizerService: ObservableObject {
     }
 
     private func finish(_ nextState: State) {
-        sessionID = nil
         timeout?.cancel()
         timeout = nil
         stopRecording()
+        sessionID = nil
         recognitionTask?.cancel()
         recognitionTask = nil
         state = nextState
