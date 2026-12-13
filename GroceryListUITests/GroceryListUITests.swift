@@ -11,10 +11,15 @@ final class GroceryListUITests: XCTestCase {
     }
 
     func testShoppingTrip() {
+        let emptyList = app.staticTexts["Your list is empty"]
+        XCTAssertTrue(emptyList.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.cells.count, 0)
+        XCTAssertFalse(app.buttons["Share list"].exists)
         capture("Empty")
         app.buttons["Type"].tap()
         let field = app.textFields["Grocery items"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Add item"].isEnabled)
         field.tap()
         let isTablet = app.windows.firstMatch.frame.width > 750
         let extraItems = isTablet ? ", Tomato paste, Olive oil, Baby spinach, Peaches, Eggs and Penne" : ""
@@ -63,7 +68,7 @@ final class GroceryListUITests: XCTestCase {
             app.buttons["Clear List"].tap()
         }
         app.buttons["Clear List"].tap()
-        XCTAssertTrue(app.staticTexts["What do you need?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(emptyList.waitForExistence(timeout: 3))
     }
 
     #if targetEnvironment(simulator)

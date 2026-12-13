@@ -24,7 +24,7 @@ xcodebuild -project GroceryList.xcodeproj -scheme GroceryList \
 
 ## How it works
 
-- SwiftData stores the original `GroceryItem` fields in the default local store. The bundle identifier and schema are unchanged. The app saves edits explicitly and rolls back on failure.
+- New lists start empty. SwiftData keeps existing groceries in the default local store. The app saves edits explicitly and rolls back on failure.
 - `SpeechRecognizerService` asks for permission when recording is requested. It uses Apple Speech with on-device recognition when supported. Otherwise Apple may process audio. Recordings end when stopped, interrupted, backgrounded or at the session limit. The app stores no audio files.
 - `GroceryItemParser` combines punctuation, conjunctions and speech pauses. `GroceryDraft` keeps the editable input and proposed items together, including across repeated recordings. Nothing is added until you confirm.
 - `ContentView` orders items by creation date within **To buy** and **In cart**. The list menu offers reuse, confirmed clearing and help. The system share sheet sends a text snapshot.
@@ -32,6 +32,6 @@ xcodebuild -project GroceryList.xcodeproj -scheme GroceryList \
 
 ## Verification and release
 
-Swift Testing covers parsing, draft edits, speech timing, sharing and SwiftData saves. XCUITest exercises shopping and the simulator voice fallback using an isolated in-memory list in Debug. The fallback test declines the simulator permission prompt when it appears. Use a physical iPhone to check recognition accuracy, interruptions, audio routes and haptics before shipping.
+Swift Testing covers parsing, draft edits, speech timing, sharing and SwiftData saves. XCUITest checks the empty list, shopping and the simulator voice fallback. The `-uiTesting` launch argument isolates test groceries in memory in both Debug and Release. The fallback test declines the simulator permission prompt when it appears. Use a physical iPhone to check recognition accuracy, interruptions, audio routes and haptics before shipping.
 
 See the [App Store guide](AppStore/Release.md) for listing copy, reviewer notes, screenshots and release steps.

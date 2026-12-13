@@ -24,11 +24,10 @@ struct GroceryListApp: App {
     }
 
     private static func openStore() -> ModelContainer? {
-        #if DEBUG
+        // Keep UI test groceries out of the saved list in every build configuration.
         if CommandLine.arguments.contains("-uiTesting") {
             return try? ModelContainer(for: GroceryItem.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
-        #endif
         return try? ModelContainer(for: GroceryItem.self)
     }
 }
