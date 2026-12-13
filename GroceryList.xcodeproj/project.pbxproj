@@ -6,14 +6,56 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		AC0201000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B60FBDC92F5CCD3900CDCE95 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B60FBDD02F5CCD3900CDCE95;
+			remoteInfo = GroceryList;
+		};
+		AC0202000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B60FBDC92F5CCD3900CDCE95 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B60FBDD02F5CCD3900CDCE95;
+			remoteInfo = GroceryList;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		AC0201000000000000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B60FBDD02F5CCD3900CDCE95 /* GroceryList */;
+			targetProxy = AC0201000000000000000007 /* PBXContainerItemProxy */;
+		};
+		AC0202000000000000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B60FBDD02F5CCD3900CDCE95 /* GroceryList */;
+			targetProxy = AC0202000000000000000007 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin PBXFileReference section */
 		B60FBDD12F5CCD3900CDCE95 /* GroceryList.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GroceryList.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC0201000000000000000001 /* GroceryListTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GroceryListTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC0202000000000000000001 /* GroceryListUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GroceryListUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B60FBDD32F5CCD3900CDCE95 /* GroceryList */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = GroceryList;
+			sourceTree = "<group>";
+		};
+		AC0201000000000000000002 /* GroceryListTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GroceryListTests;
+			sourceTree = "<group>";
+		};
+		AC0202000000000000000002 /* GroceryListUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GroceryListUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -26,6 +68,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AC0201000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC0202000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -33,6 +87,8 @@
 			isa = PBXGroup;
 			children = (
 				B60FBDD32F5CCD3900CDCE95 /* GroceryList */,
+				AC0202000000000000000002 /* GroceryListUITests */,
+				AC0201000000000000000002 /* GroceryListTests */,
 				B60FBDD22F5CCD3900CDCE95 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +97,8 @@
 			isa = PBXGroup;
 			children = (
 				B60FBDD12F5CCD3900CDCE95 /* GroceryList.app */,
+				AC0202000000000000000001 /* GroceryListUITests.xctest */,
+				AC0201000000000000000001 /* GroceryListTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +128,46 @@
 			productReference = B60FBDD12F5CCD3900CDCE95 /* GroceryList.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AC0201000000000000000000 /* GroceryListTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC0201000000000000000008 /* Build configuration list for PBXNativeTarget "GroceryListTests" */;
+			buildPhases = (
+				AC0201000000000000000003 /* Sources */,
+				AC0201000000000000000004 /* Frameworks */,
+				AC0201000000000000000005 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				AC0201000000000000000006 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AC0201000000000000000002 /* GroceryListTests */,
+			);
+			name = GroceryListTests;
+			productName = GroceryListTests;
+			productReference = AC0201000000000000000001 /* GroceryListTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AC0202000000000000000000 /* GroceryListUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC0202000000000000000008 /* Build configuration list for PBXNativeTarget "GroceryListUITests" */;
+			buildPhases = (
+				AC0202000000000000000003 /* Sources */,
+				AC0202000000000000000004 /* Frameworks */,
+				AC0202000000000000000005 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				AC0202000000000000000006 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AC0202000000000000000002 /* GroceryListUITests */,
+			);
+			name = GroceryListUITests;
+			productName = GroceryListUITests;
+			productReference = AC0202000000000000000001 /* GroceryListUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -80,6 +178,14 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					AC0202000000000000000000 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = B60FBDD02F5CCD3900CDCE95;
+					};
+					AC0201000000000000000000 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = B60FBDD02F5CCD3900CDCE95;
+					};
 					B60FBDD02F5CCD3900CDCE95 = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -100,6 +206,8 @@
 			projectRoot = "";
 			targets = (
 				B60FBDD02F5CCD3900CDCE95 /* GroceryList */,
+				AC0202000000000000000000 /* GroceryListUITests */,
+				AC0201000000000000000000 /* GroceryListTests */,
 			);
 		};
 /* End PBXProject section */
@@ -112,6 +220,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AC0201000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC0202000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -120,6 +240,18 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC0201000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AC0202000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -249,15 +381,16 @@
 		B60FBDDF2F5CCD3A00CDCE95 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Market;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = GHPTN49PB4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Use your microphone to add grocery items with your voice.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Convert your speech into grocery item names.";
+				INFOPLIST_KEY_CFBundleDisplayName = "Grocery List";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record the groceries you say when you tap Speak, so you can add them to your list.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn your spoken groceries into a list for review. Apple may process audio when on-device recognition is unavailable.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -283,15 +416,16 @@
 		B60FBDE02F5CCD3A00CDCE95 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Market;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = GHPTN49PB4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Use your microphone to add grocery items with your voice.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Convert your speech into grocery item names.";
+				INFOPLIST_KEY_CFBundleDisplayName = "Grocery List";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record the groceries you say when you tap Speak, so you can add them to your list.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turn your spoken groceries into a list for review. Apple may process audio when on-device recognition is unavailable.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -314,6 +448,60 @@
 			};
 			name = Release;
 		};
+		AC0201000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lato.GroceryListTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GroceryList.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GroceryList";
+			};
+			name = Debug;
+		};
+		AC020100000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lato.GroceryListTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GroceryList.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GroceryList";
+			};
+			name = Release;
+		};
+		AC0202000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lato.GroceryListUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GroceryList;
+			};
+			name = Debug;
+		};
+		AC020200000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lato.GroceryListUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GroceryList;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -331,6 +519,24 @@
 			buildConfigurations = (
 				B60FBDDF2F5CCD3A00CDCE95 /* Debug */,
 				B60FBDE02F5CCD3A00CDCE95 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC0201000000000000000008 /* Build configuration list for PBXNativeTarget "GroceryListTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC0201000000000000000009 /* Debug */,
+				AC020100000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC0202000000000000000008 /* Build configuration list for PBXNativeTarget "GroceryListUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC0202000000000000000009 /* Debug */,
+				AC020200000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
